@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import Image from "next/image";
+
+const navLinks = ["Home", "Carier", "Project", "Contact"];
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -9,6 +12,17 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const fullText = "Fullstack Developer";
+
+  // Posisi lingkaran reveal mengikuti kursor di atas foto
+  const photoRef = useRef<HTMLDivElement>(null);
+
+  const updateRevealPosition = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const el = photoRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -28,13 +42,52 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [mounted]);
 
-  const navLinks = ["Home", "Carier", "Project", "Contact"];
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Animasi muncul saat elemen masuk ke viewport saat scroll
+  useEffect(() => {
+    const elements = document.querySelectorAll<HTMLElement>(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      elements.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Menandai menu navbar yang sedang aktif sesuai posisi scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        });
+      },
+      { rootMargin: "-40% 0px -55% 0px" }
+    );
+    navLinks.forEach((link) => {
+      const section = document.getElementById(link.toLowerCase());
+      if (section) observer.observe(section);
+    });
+    return () => observer.disconnect();
   }, []);
   return (
     <div className={darkMode ? "dark" : ""}>
@@ -56,7 +109,7 @@ export default function Home() {
         </div>
 
         {/* Navbar */}
-        <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 md:px-16 py-5 transition-all duration-300 ${scrolled
+        <nav className={`animate-nav-drop fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 md:px-16 py-5 transition-all duration-300 ${scrolled
           ? "bg-[#0d2137]/90 backdrop-blur-md border-b border-white/10 shadow-xl shadow-black/20 py-3"
           : "bg-transparent"
           }`}>
@@ -75,8 +128,8 @@ export default function Home() {
             {navLinks.map((link) => (
               <li key={link}>
                 <a
-                  href="#"
-                  className={`hover:text-white transition-colors duration-200 ${link === "Home" ? "text-white font-semibold" : ""
+                  href={`#${link.toLowerCase()}`}
+                  className={`hover:text-white transition-colors duration-200 ${activeSection === link.toLowerCase() ? "text-white font-semibold" : ""
                     } flex items-center gap-1`}
                 >
                   {link}
@@ -93,7 +146,7 @@ export default function Home() {
           {/* Actions */}
           <div className="hidden md:flex items-center gap-3">
             <a
-              href="#"
+              href="#contact"
               className="px-5 py-2 bg-teal-500 hover:bg-teal-400 text-white text-sm font-semibold rounded-full transition-all duration-200 shadow-lg shadow-teal-500/20"
             >
               Hire Me
@@ -137,57 +190,64 @@ export default function Home() {
         {menuOpen && (
           <div className="md:hidden absolute top-16 left-0 right-0 bg-[#0d2137]/95 backdrop-blur border-t border-white/10 z-50 px-8 py-4">
             {navLinks.map((link) => (
-              <a key={link} href="#" className="block py-2 text-gray-300 hover:text-white">
+              <a
+                key={link}
+                href={`#${link.toLowerCase()}`}
+                onClick={() => setMenuOpen(false)}
+                className={`block py-2 hover:text-white ${activeSection === link.toLowerCase() ? "text-white font-semibold" : "text-gray-300"
+                  }`}
+              >
                 {link}
               </a>
             ))}
-            <a href="#" className="mt-3 inline-block px-5 py-2 bg-teal-500 text-white text-sm font-semibold rounded-full">
+            <a href="#contact" onClick={() => setMenuOpen(false)} className="mt-3 inline-block px-5 py-2 bg-teal-500 text-white text-sm font-semibold rounded-full">
               Hire Me
             </a>
           </div>
         )}
 
         {/* Hero Section */}
-        <section className="relative z-10 flex flex-col md:flex-row items-center justify-between px-8 md:px-16 pt-28 md:pt-32 pb-20 min-h-screen">
+        <section id="home" className="relative z-10 flex flex-col md:flex-row items-center justify-between px-8 md:px-16 pt-28 md:pt-32 pb-20 min-h-screen scroll-mt-24">
           {/* Left Content */}
-          <div className="flex-1 max-w-xl animate-fade-in">
-            <p className="text-teal-400 text-sm font-medium tracking-widest uppercase mb-3 opacity-80">
+          <div className="flex-1 max-w-xl">
+            <p style={{ animationDelay: "80ms" }} className="animate-fade-up text-teal-400 text-sm font-medium tracking-widest uppercase mb-3 opacity-80">
               Welcome to my portfolio
             </p>
-            <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-2">
+            <h1 style={{ animationDelay: "160ms" }} className="animate-fade-up text-4xl md:text-5xl font-bold leading-tight mb-2">
               Hi, I&apos;m{" "}
               <span className="text-white">Arfiansyah</span>
             </h1>
 
             {/* Outlined typed text */}
             <h2
-              className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight"
+              className="animate-fade-up text-4xl md:text-6xl font-extrabold mb-6 leading-tight"
               style={{
                 WebkitTextStroke: "2px #2dd4bf",
                 color: "transparent",
                 minHeight: "72px",
+                animationDelay: "240ms",
               }}
             >
               {typed}
               <span className="animate-blink border-r-2 border-teal-400 ml-0.5">&nbsp;</span>
             </h2>
 
-            <p className="text-gray-400 text-base md:text-lg leading-relaxed mb-8 max-w-md">
+            <p style={{ animationDelay: "320ms" }} className="animate-fade-up text-gray-400 text-base md:text-lg leading-relaxed mb-8 max-w-md">
               Saya seorang <span className="text-teal-400 font-semibold">Fullstack Developer</span> dengan
               keahlian membangun aplikasi web dari sisi <span className="text-white font-medium">Frontend </span>
               dan <span className="text-white font-medium">Backend</span>, serta integrasi
               sistem yang efisien untuk menghadirkan pengalaman digital yang lebih baik.
             </p>
 
-            <div className="flex items-center gap-4 flex-wrap">
+            <div style={{ animationDelay: "400ms" }} className="animate-fade-up flex items-center gap-4 flex-wrap">
               <a
-                href="#"
+                href="#contact"
                 className="px-7 py-3 bg-teal-500 hover:bg-teal-400 text-white font-semibold rounded-full transition-all duration-200 shadow-xl shadow-teal-500/30 hover:shadow-teal-400/40 hover:-translate-y-0.5 transform"
               >
                 Hire Me
               </a>
               <a
-                href="#"
+                href="#project"
                 className="px-7 py-3 border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-full transition-all duration-200 hover:-translate-y-0.5 transform backdrop-blur"
               >
                 My Portfolio
@@ -196,14 +256,18 @@ export default function Home() {
           </div>
 
           {/* Right: Avatar / Image placeholder */}
-          <div className="relative mt-12 md:mt-0 flex-shrink-0">
+          <div style={{ animationDelay: "300ms" }} className="animate-photo-fade-in relative mt-12 md:mt-0 flex-shrink-0">
             {/* Decorative ring */}
             <div className="absolute inset-0 rounded-full border-2 border-teal-500/30 scale-110 animate-pulse-slow" />
             <div className="absolute inset-0 rounded-full border border-teal-400/10 scale-125" />
 
             {/* Avatar circle */}
-            <div className="relative w-64 h-64 md:w-80 md:h-80 rounded-full overflow-hidden bg-gradient-to-br from-teal-800 to-[#0d3b4f] border-4 border-teal-500/40 shadow-2xl shadow-teal-500/20">
-              {/* Placeholder person silhouette */}
+            <div
+              ref={photoRef}
+              onMouseMove={updateRevealPosition}
+              className="foto-hover-zone relative w-64 h-64 md:w-80 md:h-80 rounded-full overflow-hidden bg-gradient-to-br from-teal-800 to-[#0d3b4f] border-4 border-teal-500/40 shadow-2xl shadow-teal-500/20"
+            >
+              {/* Foto asli tampil sebagai default */}
               <Image
                 src="/foto.png"
                 alt="Arfiansyah"
@@ -211,15 +275,23 @@ export default function Home() {
                 className="object-cover object-top"
                 priority
               />
+              {/* Foto Spider-Man hanya terlihat di dalam radius kursor */}
+              <Image
+                src="/foto-spiderman.png"
+                alt=""
+                aria-hidden="true"
+                fill
+                className="foto-reveal object-cover object-top"
+              />
             </div>
           </div>
         </section>
         {/* Experience Section */}
-        <section className="relative z-10 px-8 md:px-16 py-20 border-t border-white/5">
+        <section id="carier" className="relative z-10 px-8 md:px-16 py-20 border-t border-white/5 scroll-mt-24">
           {/* Section Header */}
-          <div className="text-center mb-16">
+          <div className="reveal text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-white">
-              Pengalaman <span style={{ WebkitTextStroke: "1.5px #2dd4bf", color: "transparent" }}>Saya</span>
+              Carier <span style={{ WebkitTextStroke: "1.5px #2dd4bf", color: "transparent" }}>Saya</span>
             </h2>
           </div>
 
@@ -231,7 +303,7 @@ export default function Home() {
             {/* Experience Items */}
             {[
               {
-                date: "Februari 2025",
+                date: "Februari - Maret 2025",
                 role: "Web Developer Intern",
                 company: "Kelurahan Paras, Cepogo, Boyolali",
                 type: "Internship",
@@ -239,12 +311,20 @@ export default function Home() {
                 desc: "Berperan sebagai IT & Web Developer Intern dengan mengembangkan website profil desa sebagai media informasi dan publikasi digital, serta membangun sistem pendataan warga berbasis web untuk membantu pengelolaan administrasi desa.",
               },
               {
-                date: "Mei 2025",
-                role: "Web Reservasi Bengkel",
+                date: "Mei - September 2025",
+                role: "Website Development Project ",
                 company: "Bengkel Polanharjo",
                 type: "Project",
                 color: "from-violet-500 to-purple-400",
                 desc: "Membangun sistem reservasi bengkel berbasis web untuk mendukung proses booking servis kendaraan secara digital dan efisien. Dilengkapi fitur pengelolaan antrian, data pelanggan, jadwal servis, serta dashboard administrasi untuk operasional yang lebih terstruktur.",
+              },
+              {
+                date: "November 2025 - Januari 2026",
+                role: "Front End Developer",
+                company: "Akar Makna",
+                type: "Part-time",
+                color: "from-sky-500 to-blue-400",
+                desc: "Membangun program bootcamp berbasis website dengan fitur pendaftaran peserta, manajemen materi, pengumpulan tugas, dan approval penilaian mentor. Berkolaborasi dengan tim UI/UX designer dan back-end developer untuk memastikan implementasi fitur sesuai kebutuhan bisnis.",
               },
               {
                 date: "Februari 2026 — Sekarang",
@@ -260,9 +340,10 @@ export default function Home() {
                 className={`relative flex flex-col md:flex-row gap-6 md:gap-0 mb-12 ${index % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"
                   }`}
               >
-                {/* Content Card */}
+                {/* Content Card - muncul dari garis tengah ke sisi masing-masing */}
                 <div
-                  className={`ml-12 md:ml-0 md:w-[calc(50%-2rem)] ${index % 2 === 0 ? "md:pr-12" : "md:pl-12"
+                  style={{ transitionDelay: `${index * 120}ms` }}
+                  className={`reveal ${index % 2 === 0 ? "reveal-from-center-left" : "reveal-from-center-right"} ml-12 md:ml-0 md:w-[calc(50%-2rem)] ${index % 2 === 0 ? "md:pr-12" : "md:pl-12"
                     }`}
                 >
                   <div className="bg-white/5 hover:bg-white/8 border border-white/10 hover:border-teal-500/30 rounded-2xl p-6 transition-all duration-300 group">
@@ -299,9 +380,9 @@ export default function Home() {
           </div>
         </section>
         {/* Project Section */}
-        <section className="relative z-10 px-8 md:px-16 py-20 border-t border-white/5">
+        <section id="project" className="relative z-10 px-8 md:px-16 py-20 border-t border-white/5 scroll-mt-24">
           {/* Section Header */}
-          <div className="text-center mb-16">
+          <div className="reveal text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-white">
               Project <span style={{ WebkitTextStroke: "1.5px #2dd4bf", color: "transparent" }}>Saya</span>
             </h2>
@@ -347,9 +428,9 @@ export default function Home() {
                 dot: "bg-teal-400",
               },
             ].map((project, index) => (
+              <div key={index} style={{ transitionDelay: `${index * 120}ms` }} className="reveal h-full">
               <div
-                key={index}
-                className={`group bg-white/5 border border-white/10 ${project.border} rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/30`}
+                className={`group flex h-full flex-col bg-white/5 border border-white/10 ${project.border} rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/30`}
               >
                 {/* Image Preview */}
                 <div className={`relative w-full h-48 bg-gradient-to-br ${project.color} overflow-hidden`}>
@@ -386,7 +467,7 @@ export default function Home() {
                 </div>
 
                 {/* Card Content */}
-                <div className="p-5">
+                <div className="flex flex-1 flex-col p-5">
                   {/* Dot + Company */}
                   <div className="flex items-center gap-2 mb-2">
                     <span className={`w-2 h-2 rounded-full ${project.dot}`} />
@@ -399,14 +480,14 @@ export default function Home() {
                   </h3>
 
                   {/* Description */}
-                  <p className="text-gray-400 text-sm leading-relaxed mb-5">
+                  <p className="flex-1 text-gray-400 text-sm leading-relaxed mb-5">
                     {project.desc}
                   </p>
 
                   {/* Button */}
                   <a
                     href={project.link}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-teal-500 border border-white/10 hover:border-teal-500 text-white text-sm font-semibold rounded-full transition-all duration-200 group/btn"
+                    className="mt-auto flex w-full items-center justify-center gap-2 px-4 py-2 bg-white/5 hover:bg-teal-500 border border-white/10 hover:border-teal-500 text-white text-sm font-semibold rounded-full transition-all duration-200 group/btn"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -429,7 +510,45 @@ export default function Home() {
                   </a>
                 </div>
               </div>
+              </div>
             ))}
+          </div>
+        </section>
+
+        {/* Contact Section */}
+        <section id="contact" className="relative z-10 px-8 md:px-16 py-20 border-t border-white/5 scroll-mt-24">
+          <div className="reveal text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-white">
+              Contact <span style={{ WebkitTextStroke: "1.5px #2dd4bf", color: "transparent" }}>Saya</span>
+            </h2>
+            <p className="text-gray-400 mt-4 max-w-md mx-auto text-sm">
+              Punya project atau ingin bekerja sama? Jangan ragu untuk menghubungi saya.
+            </p>
+          </div>
+
+          <div style={{ transitionDelay: "120ms" }} className="reveal flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a
+              // href="mailto:arfia5700@gmail.com"
+              className="px-6 py-3 bg-white/5 border border-white/10 hover:bg-teal-500 hover:border-teal-500 text-white text-sm font-semibold rounded-full transition-all duration-200 hover:-translate-y-0.5"
+            >
+              Email
+            </a>
+            <a
+              // href="https://github.com/arfi-ansyah"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3 bg-white/5 border border-white/10 hover:bg-teal-500 hover:border-teal-500 text-white text-sm font-semibold rounded-full transition-all duration-200 hover:-translate-y-0.5"
+            >
+              GitHub
+            </a>
+            <a
+              // href="https://www.linkedin.com/in/habib-arfi-069041292/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3 bg-white/5 border border-white/10 hover:bg-teal-500 hover:border-teal-500 text-white text-sm font-semibold rounded-full transition-all duration-200 hover:-translate-y-0.5"
+            >
+              LinkedIn
+            </a>
           </div>
         </section>
 
