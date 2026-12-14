@@ -115,11 +115,11 @@ export default function Home() {
           }`}>
           {/* Logo */}
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-teal-500 flex items-center justify-center">
+            {/* <div className="w-8 h-8 rounded-full bg-teal-500 flex items-center justify-center">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                 <path d="M8 2L14 12H2L8 2Z" fill="white" />
               </svg>
-            </div>
+            </div> */}
             <span className="font-bold text-lg tracking-tight">Arfiansyah</span>
           </div>
 
@@ -420,8 +420,8 @@ export default function Home() {
                 title: "Reservasi Bengkel",
                 company: "Bengkel Polanharjo",
                 desc: "Sistem reservasi bengkel berbasis web dengan fitur booking servis, antrian, data pelanggan, jadwal servis, dan dashboard administrasi.",
-                image: "/projects/reservasi-bengkel.png",
-                link: "#",
+                image: "https://api.microlink.io/?url=https://website-antrian-bengkel.vercel.app&screenshot=true&meta=false&embed=screenshot.url",
+                link: "https://website-antrian-bengkel.vercel.app/",
                 stack: [],
                 color: "from-teal-500/20 to-cyan-500/5",
                 border: "hover:border-teal-500/40",
